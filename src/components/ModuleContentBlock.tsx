@@ -101,6 +101,30 @@ export function ModuleContentBlock({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const derivedExample = section.example
+    ? section.example
+    : section.practiceExercise && section.practiceExercise.sampleRows.length > 0
+    ? {
+        label: section.practiceExercise.title,
+        input: section.practiceExercise.sampleHeaders
+          .map((h, i) => `${h}: ${section.practiceExercise!.sampleRows[0][i] ?? ''}`)
+          .join(' | '),
+        formula: section.formulaHighlight || section.practiceExercise.steps[0] || '',
+        output: section.practiceExercise.steps[section.practiceExercise.steps.length - 1] ?? '',
+      }
+    : section.table && section.table.rows.length > 0
+    ? {
+        label: `${section.table.headers[0]}: ${section.table.rows[0][0]}`,
+        input: section.table.rows[0][0] ?? '',
+        formula: section.table.rows[0][1] ?? '',
+        output: section.table.rows[0][section.table.rows[0].length - 1] ?? '',
+      }
+    : null;
+
+  const tipText =
+    section.proTip ||
+    'เลือก OS (Windows / Mac) ที่มุมขวาบนให้ตรงกับเครื่องที่ใช้ เพื่อดูคีย์ลัดเฉพาะของคุณได้ทันทีโดยไม่สับสน';
+
   return (
     <section id={section.id} className="space-y-6">
       {/* Core Concept */}
@@ -115,30 +139,30 @@ export function ModuleContentBlock({
         </div>
 
         {section.formulaHighlight && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3.5">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wide text-emerald-800 uppercase">
-                สูตร / กฎสำคัญ
+          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-4 py-2">
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                Formula / Rule
               </span>
               <button
                 type="button"
                 onClick={handleCopyFormula}
-                className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-100"
+                className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3 w-3 text-emerald-600" />
+                    <Check className="h-3 w-3 text-emerald-400" />
                     <span>คัดลอกแล้ว</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3 w-3" />
-                    <span>คัดลอก</span>
+                    <span>Copy</span>
                   </>
                 )}
               </button>
             </div>
-            <div className="font-mono text-sm leading-relaxed font-semibold text-emerald-950 break-all">
+            <div className="px-4 py-3.5 font-mono text-xs leading-relaxed font-medium text-emerald-300 break-all sm:text-sm">
               {section.formulaHighlight}
             </div>
           </div>
@@ -162,6 +186,31 @@ export function ModuleContentBlock({
           </ul>
         </div>
       </div>
+
+      {/* Concrete Example Block (shown for every section) */}
+      {derivedExample && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-emerald-700 uppercase">
+              ตัวอย่าง (Example){derivedExample.label ? ` · ${derivedExample.label}` : ''}
+            </span>
+          </div>
+          <div className="grid gap-2 text-xs sm:grid-cols-3">
+            <div className="rounded-lg bg-slate-50 px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">ข้อมูล / สถานการณ์</div>
+              <div className="mt-0.5 font-mono text-slate-700 break-words">{derivedExample.input}</div>
+            </div>
+            <div className="rounded-lg bg-emerald-50/70 px-3 py-2">
+              <div className="text-[10px] font-semibold text-emerald-700 uppercase">คำสั่ง / สูตร</div>
+              <div className="mt-0.5 font-mono font-semibold text-emerald-950 break-words">{derivedExample.formula}</div>
+            </div>
+            <div className="rounded-lg bg-slate-50 px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">ผลลัพธ์ / ประโยชน์</div>
+              <div className="mt-0.5 text-slate-700 break-words">{derivedExample.output}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Lab (if available) */}
       {section.interactiveId && <InteractiveLab id={section.interactiveId} />}
@@ -338,15 +387,13 @@ export function ModuleContentBlock({
         </div>
       )}
 
-      {section.proTip && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3.5 text-sm leading-6 text-amber-950">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <div>
-            <strong className="font-semibold">Pro Tip: </strong>
-            {renderInlineTokens(section.proTip)}
-          </div>
+      <div className="flex items-start gap-3 rounded-xl border-l-4 border-amber-400 bg-amber-50/70 px-4 py-3.5 text-sm leading-6 text-amber-950">
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+        <div>
+          <strong className="font-semibold">Tip: </strong>
+          {renderInlineTokens(tipText)}
         </div>
-      )}
+      </div>
     </section>
   );
 }

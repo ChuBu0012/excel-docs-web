@@ -9,14 +9,14 @@ interface OsToggleProps {
 
 export function OsToggle({ value, onChange, compact = false }: OsToggleProps) {
   const options: { id: OsPlatform; label: string; icon: typeof Monitor }[] = [
-    { id: 'both', label: compact ? 'Win+Mac' : 'All (Win + Mac)', icon: Layers },
-    { id: 'win', label: 'Windows', icon: Monitor },
+    { id: 'both', label: compact ? 'All' : 'All (Win + Mac)', icon: Layers },
+    { id: 'win', label: compact ? 'Win' : 'Windows', icon: Monitor },
     { id: 'mac', label: 'Mac', icon: Apple },
   ];
 
   return (
     <div
-      className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium"
+      className="inline-flex shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold"
       role="group"
       aria-label="Target OS"
     >
@@ -28,13 +28,14 @@ export function OsToggle({ value, onChange, compact = false }: OsToggleProps) {
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+            title={opt.id === 'both' ? 'แสดงทั้ง Windows และ Mac' : opt.id === 'win' ? 'แสดงเฉพาะ Windows' : 'แสดงเฉพาะ Mac'}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
               active
-                ? 'bg-white text-emerald-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-emerald-700 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-3 w-3" />
             <span>{opt.label}</span>
           </button>
         );

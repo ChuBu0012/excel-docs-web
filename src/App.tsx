@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Keyboard,
   Map,
+  Menu,
   Paintbrush,
   Search,
   Sparkles,
@@ -23,6 +24,7 @@ import { ShowcaseWorkbook } from './components/ShowcaseWorkbook';
 import { FormulasShortcutsPage } from './components/FormulasShortcutsPage';
 import { CompareView } from './components/CompareView';
 import { RoadmapsView } from './components/RoadmapsView';
+import { LandingPage } from './components/LandingPage';
 import {
   CUSTOM_FORMATS_CATALOG,
   ERRORS_CATALOG,
@@ -69,7 +71,7 @@ function detectOsPlatform(): OsPlatform {
 }
 
 export function App() {
-  const [platform, setPlatform] = useState<KnowledgePlatform>('excel');
+  const [platform, setPlatform] = useState<KnowledgePlatform>('home');
   const [os, setOs] = useState<OsPlatform>(detectOsPlatform);
 
   const handleOsChange = (next: OsPlatform) => {
@@ -85,21 +87,30 @@ export function App() {
   const [sectionIdx, setSectionIdx] = useState<number>(0);
   const [expandedModules, setExpandedModules] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setSearchOpen(true);
       }
-      if (e.key === 'Escape' && query) {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
         setQuery('');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [query]);
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 20);
+    }
+  }, [searchOpen]);
 
   const isSheets = platform === 'sheets';
   const currentModules = isSheets ? SHEETS_MODULES : EXCEL_MODULES;
@@ -116,6 +127,8 @@ export function App() {
     setOverviewTab('roadmap');
     setSectionIdx(0);
     setQuery('');
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -131,7 +144,9 @@ export function App() {
     setActiveId(moduleId);
     setSectionIdx(secIndex);
     setQuery('');
-    setExpandedModules((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    setExpandedModules([moduleId]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -224,102 +239,228 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-50/70 text-slate-900 pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      {/* Clean 1-Row Elysia-style Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          {/* Brand */}
           <button
             type="button"
-            onClick={() => selectView('overview')}
-            className="flex items-center gap-2.5 text-left"
+            onClick={() => switchPlatform('home')}
+            className="flex shrink-0 items-center gap-2 text-left"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-              <FileSpreadsheet className="h-5 w-5" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <FileSpreadsheet className="h-4 w-4" />
             </div>
-            <div>
-              <div className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-                Spreadsheet Mastery
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Excel 365 &amp; Google Sheets · Core to Advanced
-              </div>
-            </div>
+            <span className="text-sm font-bold tracking-tight text-slate-900">
+              SheetMastery
+            </span>
           </button>
 
-          {/* Platform Switcher */}
-          <div className="hidden items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 lg:flex">
+          {/* Center Minimalist Nav Links */}
+          <nav className="hidden items-center gap-1 md:flex">
             {[
+              { id: 'home' as KnowledgePlatform, label: 'หน้าแรก' },
               { id: 'excel' as KnowledgePlatform, label: 'Excel 365' },
               { id: 'sheets' as KnowledgePlatform, label: 'Google Sheets' },
+              { id: 'roadmaps' as KnowledgePlatform, label: 'Roadmaps' },
               { id: 'compare' as KnowledgePlatform, label: 'Excel vs Sheets' },
-              { id: 'roadmaps' as KnowledgePlatform, label: 'Work Roadmaps' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => switchPlatform(item.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  platform === item.id
-                    ? 'bg-white text-emerald-700 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+            ].map((item) => {
+              const active = platform === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => switchPlatform(item.id)}
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${
+                    active
+                      ? 'bg-emerald-50 font-semibold text-emerald-700'
+                      : 'text-slate-600 hover:bg-slate-100/70 hover:text-slate-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
 
-          <div className="relative max-w-xs flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาข้ามทั้งเว็บ (XLOOKUP, QUERY, Freeze) · ⌘K"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-8 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          <OsToggle value={os} onChange={handleOsChange} compact />
-        </div>
-
-        {/* Mobile/Tablet Platform Switcher */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-100 bg-slate-50/70 px-4 py-2 lg:hidden">
-          {[
-            { id: 'excel' as KnowledgePlatform, label: 'Excel 365' },
-            { id: 'sheets' as KnowledgePlatform, label: 'Google Sheets' },
-            { id: 'compare' as KnowledgePlatform, label: 'Excel vs Sheets' },
-            { id: 'roadmaps' as KnowledgePlatform, label: 'Work Roadmaps' },
-          ].map((item) => (
+          {/* Right Controls: Search Trigger + Compact OS + Mobile Menu */}
+          <div className="flex shrink-0 items-center gap-2">
             <button
-              key={item.id}
               type="button"
-              onClick={() => switchPlatform(item.id)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                platform === item.id
-                  ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-600'
-              }`}
+              onClick={() => setSearchOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-xs text-slate-500 transition hover:border-emerald-300 hover:bg-white hover:text-slate-800"
+              aria-label="Search documentation"
             >
-              {item.label}
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">ค้นหา...</span>
+              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-400 sm:inline">
+                {os === 'mac' ? '⌘K' : 'Ctrl+K'}
+              </kbd>
             </button>
-          ))}
+
+            <OsToggle value={os} onChange={handleOsChange} compact />
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 md:hidden"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Clean Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { id: 'home' as KnowledgePlatform, label: 'หน้าแรก' },
+                { id: 'excel' as KnowledgePlatform, label: 'Excel 365' },
+                { id: 'sheets' as KnowledgePlatform, label: 'Google Sheets' },
+                { id: 'roadmaps' as KnowledgePlatform, label: 'Work Roadmaps' },
+                { id: 'compare' as KnowledgePlatform, label: 'Excel vs Sheets' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => switchPlatform(item.id)}
+                  className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
+                    platform === item.id
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
+
+      {/* Spotlight Search Modal (⌘K / Ctrl+K) */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-16 backdrop-blur-xs sm:pt-24"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ค้นหาบทเรียน สูตร หรือคีย์ลัด (เช่น XLOOKUP, QUERY, Freeze)..."
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="rounded-md border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-500 hover:bg-slate-50"
+              >
+                Esc
+              </button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto p-3 space-y-2">
+              {!searchResults ? (
+                <div className="px-3 py-6 text-center text-xs text-slate-500">
+                  พิมพ์คำค้นหาเพื่อค้นข้ามทั้ง <strong className="text-slate-700">Excel 365</strong> และ{' '}
+                  <strong className="text-slate-700">Google Sheets</strong>
+                </div>
+              ) : searchResults.lessons.length === 0 &&
+                searchResults.formulas.length === 0 &&
+                searchResults.shortcuts.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-slate-500">
+                  ไม่พบผลลัพธ์สำหรับ "{query}"
+                </div>
+              ) : (
+                <>
+                  {searchResults.lessons.map((l) => (
+                    <button
+                      key={`${l.platform}-${l.sectionId}`}
+                      type="button"
+                      onClick={() => navigateToLesson(l.platform, l.moduleId, l.sectionId)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-emerald-50/70"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-[11px] font-bold">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] ${
+                              l.platform === 'sheets'
+                                ? 'bg-teal-100 text-teal-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {l.platform === 'sheets' ? 'Sheets' : 'Excel'}
+                          </span>
+                          <span className="text-slate-400">
+                            {l.moduleNumber}. {l.moduleTitle}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                          {l.title}
+                        </div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                    </button>
+                  ))}
+
+                  {searchResults.formulas.map((f, i) => (
+                    <div
+                      key={`modal-f-${f.platform}-${f.name}-${i}`}
+                      className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-900">{f.name}</span>
+                        <span className="text-[10px] font-semibold text-emerald-700">
+                          {f.platform}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 font-mono text-emerald-700">{f.syntax}</div>
+                    </div>
+                  ))}
+
+                  {searchResults.shortcuts.map((s, i) => (
+                    <div
+                      key={`modal-s-${s.platform}-${i}`}
+                      className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-xs"
+                    >
+                      <span className="text-slate-800">
+                        <strong className="mr-1.5 text-[10px] text-emerald-700">[{s.platform}]</strong>
+                        {s.action}
+                      </span>
+                      <kbd className="shrink-0 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono font-semibold text-slate-800">
+                        {os === 'mac' ? s.mac : os === 'win' ? s.win : `${s.win} | ${s.mac}`}
+                      </kbd>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto flex max-w-7xl gap-8 px-4 pt-8 sm:px-6">
         {/* Left Sidebar with Expandable Sub-menus */}
-        {platform !== 'compare' && platform !== 'roadmaps' && (
+        {platform !== 'home' && platform !== 'compare' && platform !== 'roadmaps' && (
         <aside className="hidden w-68 shrink-0 md:block">
           <nav className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-6 overflow-y-auto pr-2">
             <div className="space-y-1">
@@ -461,7 +602,7 @@ export function App() {
         {/* Main Content */}
         <main className="min-w-0 flex-1">
           {/* Mobile Navigation Pills */}
-          {platform !== 'compare' && platform !== 'roadmaps' && (
+          {platform !== 'home' && platform !== 'compare' && platform !== 'roadmaps' && (
           <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
             <button
               type="button"
@@ -515,113 +656,30 @@ export function App() {
           </div>
           )}
 
-          {platform === 'roadmaps' && !searchResults ? (
+          {platform === 'home' ? (
+            <LandingPage
+              os={os}
+              onSelectPlatform={switchPlatform}
+              onOpenCheatsheet={(target) => {
+                setPlatform(target);
+                setActiveId('cheatsheet');
+                setQuery('');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenShowcase={() => {
+                setPlatform('excel');
+                setActiveId('showcase');
+                setQuery('');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          ) : platform === 'roadmaps' ? (
             <div className="mx-auto max-w-4xl">
               <RoadmapsView onNavigateLesson={navigateToLesson} />
             </div>
-          ) : platform === 'compare' && !searchResults ? (
+          ) : platform === 'compare' ? (
             <div className="mx-auto max-w-4xl">
               <CompareView />
-            </div>
-          ) : searchResults ? (
-            <div className="max-w-4xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-base font-bold text-slate-900">
-                  ผลการค้นหา "{query}" (Excel + Google Sheets)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="text-xs font-semibold text-emerald-700 hover:underline"
-                >
-                  ล้างการค้นหา (Esc)
-                </button>
-              </div>
-
-              {searchResults.lessons.length === 0 &&
-                searchResults.formulas.length === 0 &&
-                searchResults.shortcuts.length === 0 && (
-                  <p className="py-6 text-center text-sm text-slate-500">
-                    ไม่พบผลลัพธ์สำหรับ "{query}" — ลองค้นด้วยคำสั้นๆ เช่น XLOOKUP, QUERY, Pivot, Freeze
-                  </p>
-                )}
-
-              {searchResults.lessons.map((l) => (
-                <button
-                  key={`${l.platform}-${l.sectionId}`}
-                  type="button"
-                  onClick={() => navigateToLesson(l.platform, l.moduleId, l.sectionId)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 text-left hover:border-emerald-400"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs font-bold">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] ${
-                          l.platform === 'sheets'
-                            ? 'bg-teal-100 text-teal-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {l.platform === 'sheets' ? 'Google Sheets' : 'Excel 365'}
-                      </span>
-                      <span className="text-slate-500">
-                        {l.moduleNumber}. {l.moduleTitle}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-sm font-semibold text-slate-900">
-                      {l.title}
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-                </button>
-              ))}
-
-              {searchResults.formulas.map((f, i) => (
-                <div
-                  key={`${f.platform}-${f.name}-${i}`}
-                  className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">{f.name}</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        f.platform === 'Sheets'
-                          ? 'bg-teal-100 text-teal-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {f.platform}
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-xs text-emerald-700">
-                    {f.syntax}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-600">{f.purpose}</div>
-                </div>
-              ))}
-
-              {searchResults.shortcuts.map((s, i) => (
-                <div
-                  key={`${s.platform}-${i}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        s.platform === 'Sheets'
-                          ? 'bg-teal-100 text-teal-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {s.platform}
-                    </span>
-                    <span className="text-slate-800">{s.action}</span>
-                  </div>
-                  <kbd className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-emerald-700">
-                    {os === 'mac' ? s.mac : os === 'win' ? s.win : `${s.win}  |  ${s.mac}`}
-                  </kbd>
-                </div>
-              ))}
             </div>
           ) : activeId === 'cheatsheet' ? (
             <FormulasShortcutsPage key={platform} os={os} platform={isSheets ? 'sheets' : 'excel'} />

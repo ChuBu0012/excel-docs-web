@@ -1,5 +1,5 @@
 export type OsPlatform = 'win' | 'mac' | 'both';
-export type KnowledgePlatform = 'excel' | 'sheets' | 'compare' | 'roadmaps';
+export type KnowledgePlatform = 'home' | 'excel' | 'sheets' | 'compare' | 'roadmaps';
 
 export interface ShortcutRow {
   action: string;
@@ -47,6 +47,12 @@ export interface KnowledgeSection {
     rows: string[][];
   };
   formulaHighlight?: string;
+  example?: {
+    label?: string;
+    input: string;
+    formula: string;
+    output: string;
+  };
   interactiveId?: InteractiveWidgetId;
   practiceExercise?: {
     title: string;
